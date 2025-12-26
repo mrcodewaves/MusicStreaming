@@ -9,6 +9,7 @@ import org.springframework.stereotype.Repository
 import java.sql.ResultSet
 import java.time.Instant
 import java.time.OffsetDateTime
+import java.time.ZoneOffset
 import java.util.UUID
 
 @Repository
@@ -51,10 +52,10 @@ class JdbcDeviceSessionRepository(
                 "userAgent" to session.userAgent,
                 "ip" to session.ip,
                 "refreshTokenHash" to session.refreshTokenHash,
-                "refreshTokenExpiresAt" to session.refreshTokenExpiresAt,
-                "createdAt" to session.createdAt,
-                "lastUsedAt" to session.lastUsedAt,
-                "revokedAt" to session.revokedAt,
+                "refreshTokenExpiresAt" to session.refreshTokenExpiresAt.atOffset(ZoneOffset.UTC),
+                "createdAt" to session.createdAt.atOffset(ZoneOffset.UTC),
+                "lastUsedAt" to session.lastUsedAt.atOffset(ZoneOffset.UTC),
+                "revokedAt" to session.revokedAt?.atOffset(ZoneOffset.UTC),
                 "revokedReason" to session.revokedReason,
             ),
         )
@@ -157,8 +158,8 @@ class JdbcDeviceSessionRepository(
                     "id" to sessionId.value,
                     "expectedHash" to expectedRefreshTokenHash,
                     "newHash" to newRefreshTokenHash,
-                    "newExpiresAt" to newRefreshTokenExpiresAt,
-                    "lastUsedAt" to lastUsedAt,
+                    "newExpiresAt" to newRefreshTokenExpiresAt.atOffset(ZoneOffset.UTC),
+                    "lastUsedAt" to lastUsedAt.atOffset(ZoneOffset.UTC),
                 ),
             )
 
@@ -179,7 +180,7 @@ class JdbcDeviceSessionRepository(
                 """.trimIndent(),
                 mapOf(
                     "id" to sessionId.value,
-                    "revokedAt" to revokedAt,
+                    "revokedAt" to revokedAt.atOffset(ZoneOffset.UTC),
                     "reason" to reason,
                 ),
             )
