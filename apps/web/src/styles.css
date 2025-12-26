@@ -1,0 +1,72 @@
+:root {
+  color-scheme: light;
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial,
+    Apple Color Emoji, Segoe UI Emoji;
+  line-height: 1.4;
+}
+
+body {
+  margin: 0;
+  background: #0b1020;
+  color: #eef2ff;
+}
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New,
+    monospace;
+  font-size: 0.95em;
+}
+
+.page {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 48px 20px;
+}
+
+.header {
+  margin-bottom: 20px;
+}
+
+.brand {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.subtitle {
+  margin-top: 6px;
+  color: #a5b4fc;
+}
+
+.card {
+  background: linear-gradient(180deg, rgba(99, 102, 241, 0.13), rgba(15, 23, 42, 0.9));
+  border: 1px solid rgba(165, 180, 252, 0.22);
+  border-radius: 14px;
+  padding: 18px;
+  box-shadow: 0 20px 80px rgba(0, 0, 0, 0.45);
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.label {
+  font-weight: 600;
+  color: #c7d2fe;
+}
+
+.value {
+  font-weight: 700;
+}
+
+.bad {
+  color: #fca5a5;
+}
+
+.hint {
+  margin-top: 14px;
+  color: rgba(224, 231, 255, 0.75);
+}

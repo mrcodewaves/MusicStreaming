@@ -1,0 +1,10 @@
+server:
+  port: ${API_PORT:8080}
+
+spring:
+  application:
+    name: musicstreaming-api
+
+springdoc:
+  api-docs:
+    enabled: false

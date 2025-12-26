@@ -1,0 +1,78 @@
+package com.musicstreaming.api.web.exception
+
+import com.musicstreaming.shared.web.ErrorResponse
+import jakarta.servlet.http.HttpServletRequest
+import org.slf4j.MDC
+import org.springframework.http.HttpStatus
+import org.springframework.http.ResponseEntity
+import org.springframework.http.converter.HttpMessageNotReadableException
+import org.springframework.validation.FieldError
+import org.springframework.web.bind.MethodArgumentNotValidException
+import org.springframework.web.bind.annotation.ExceptionHandler
+import org.springframework.web.bind.annotation.RestControllerAdvice
+import java.time.Instant
+
+@RestControllerAdvice
+class ApiExceptionHandler {
+    @ExceptionHandler(MethodArgumentNotValidException::class)
+    fun handleValidation(
+        ex: MethodArgumentNotValidException,
+        request: HttpServletRequest,
+    ): ResponseEntity<ErrorResponse> {
+        val fieldErrors =
+            ex.bindingResult.allErrors
+                .filterIsInstance<FieldError>()
+                .associate { it.field to (it.defaultMessage ?: "invalid") }
+
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
+            ErrorResponse(
+                code = "VALIDATION_ERROR",
+                message = "Validation failed.",
+                traceId = traceId(request),
+                details = mapOf("fieldErrors" to fieldErrors),
+                retryable = false,
+                timestamp = Instant.now(),
+            ),
+        )
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException::class)
+    fun handleBadJson(
+        ex: HttpMessageNotReadableException,
+        request: HttpServletRequest,
+    ): ResponseEntity<ErrorResponse> {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
+            ErrorResponse(
+                code = "MALFORMED_JSON",
+                message = "Request body is not valid JSON.",
+                traceId = traceId(request),
+                details = null,
+                retryable = false,
+                timestamp = Instant.now(),
+            ),
+        )
+    }
+
+    @ExceptionHandler(Exception::class)
+    fun handleGeneric(
+        ex: Exception,
+        request: HttpServletRequest,
+    ): ResponseEntity<ErrorResponse> {
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(
+            ErrorResponse(
+                code = "INTERNAL_ERROR",
+                message = "An unexpected error occurred.",
+                traceId = traceId(request),
+                details = null,
+                retryable = true,
+                timestamp = Instant.now(),
+            ),
+        )
+    }
+
+    private fun traceId(request: HttpServletRequest): String {
+        return (request.getAttribute("traceId") as? String)
+            ?: MDC.get("traceId")
+            ?: "unknown"
+    }
+}

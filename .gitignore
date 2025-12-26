@@ -1,0 +1,27 @@
+.DS_Store
+.idea/
+.vscode/
+
+# Env
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+npm-debug.log*
+.npm-cache/
+**/dist/
+
+# Gradle / Kotlin
+.gradle/
+.gradle-home/
+**/build/
+**/out/
+
+# Intellij / Kotlin
+*.iml
+
+# OS / misc
+*.log
+*.tsbuildinfo
