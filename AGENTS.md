@@ -6,6 +6,57 @@
 - Store static assets in `assets/` (or `public/` for web-facing files).
 - Put one-off tooling in `scripts/` and reference it from documented commands (avoid “mystery scripts”).
 
+## Git + GitHub Workflow (Required for Entire Project Lifecycle)
+This repo must remain **continuously synced** with GitHub: `https://github.com/mrcodewaves/MusicStreaming`.
+
+### Branching policy
+- Default branch: `main` (protected in GitHub when feasible).
+- Work happens on short-lived feature branches: `feat/<topic>`, `fix/<topic>`, `chore/<topic>`, `docs/<topic>`.
+- Never commit directly to `main` unless explicitly requested.
+
+### Required pre-work steps (every change)
+- Ensure you are on a clean, up-to-date branch:
+  - `git status`
+  - `git fetch origin`
+  - `git pull --ff-only origin main` (when starting from `main`)
+- Create a branch for the task:
+  - `git checkout -b feat/<topic>`
+
+### Required commit practices
+- Use Conventional Commits: `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`.
+- Keep commits small and scoped; avoid unrelated changes.
+- Before committing:
+  - `git status`
+  - Run relevant checks (`make test`, `make lint`, or module-specific commands).
+- Commit with a clear message:
+  - `git add -A`
+  - `git commit -m "feat: <summary>"`
+
+### Required push + PR flow
+- Push your branch:
+  - `git push -u origin <branch>`
+- Open a PR to `main`:
+  - `gh pr create --base main --fill`
+- After CI passes and review is complete, merge via GitHub (preferred) or CLI:
+  - `gh pr merge --merge --delete-branch`
+- Sync local `main` after merge:
+  - `git checkout main`
+  - `git pull --ff-only origin main`
+
+### Keeping the repo healthy
+- Keep `main` green: do not merge failing CI.
+- Always pull with `--ff-only` to avoid accidental merge commits.
+- Never rewrite shared history on `main` (no force pushes).
+
+### GitHub CLI expectations
+- Use `gh auth status -h github.com` to confirm the correct account (`mrcodewaves`) is active.
+- Create/view repos, PRs, and checks via `gh` when helpful.
+
+### Emergency recovery commands (use carefully)
+- Undo local changes (uncommitted): `git restore .` and `git clean -fd` (destructive).
+- Undo last local commit (not pushed): `git reset --soft HEAD~1`.
+- Abort a rebase: `git rebase --abort`.
+
 ## Build, Test, and Development Commands
 This repository currently has no detected build system or task runner. When you add one, expose the common workflows through a single, obvious entrypoint and keep this list updated:
 - `make setup` / `npm ci` / `pip install -r requirements.txt`: install dependencies.
