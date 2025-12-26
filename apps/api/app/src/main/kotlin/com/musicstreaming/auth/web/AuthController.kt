@@ -1,5 +1,7 @@
 package com.musicstreaming.auth.web
 
+import com.fasterxml.jackson.annotation.JsonCreator
+import com.fasterxml.jackson.annotation.JsonProperty
 import com.musicstreaming.auth.AuthService
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.validation.Valid
@@ -28,15 +30,21 @@ data class LoginRequest(
     val deviceName: String? = null,
 )
 
-data class RefreshRequest(
-    @field:Size(min = 10, max = 2000)
-    val refreshToken: String,
-)
+data class RefreshRequest
+    @JsonCreator(mode = JsonCreator.Mode.PROPERTIES)
+    constructor(
+        @param:JsonProperty("refreshToken")
+        @field:Size(min = 10, max = 2000)
+        val refreshToken: String,
+    )
 
-data class LogoutRequest(
-    @field:Size(min = 10, max = 2000)
-    val refreshToken: String,
-)
+data class LogoutRequest
+    @JsonCreator(mode = JsonCreator.Mode.PROPERTIES)
+    constructor(
+        @param:JsonProperty("refreshToken")
+        @field:Size(min = 10, max = 2000)
+        val refreshToken: String,
+    )
 
 data class UserDto(
     val id: String,
