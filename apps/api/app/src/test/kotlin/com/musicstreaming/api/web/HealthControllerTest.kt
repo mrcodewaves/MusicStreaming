@@ -4,12 +4,14 @@ import com.musicstreaming.api.web.exception.ApiExceptionHandler
 import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest
 import org.springframework.context.annotation.Import
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 
 @WebMvcTest(controllers = [HealthController::class, RootController::class])
+@AutoConfigureMockMvc(addFilters = false)
 @Import(ApiExceptionHandler::class)
 class HealthControllerTest(
     @Autowired private val mockMvc: MockMvc,

@@ -3,6 +3,7 @@
 React + TypeScript web client powered by Vite.
 
 ## Commands
+
 - `npm install`
 - `npm run dev`
 - `npm run build`
