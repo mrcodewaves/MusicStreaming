@@ -55,6 +55,12 @@ type CompleteUploadResponse = {
   uploadedAt: string;
 };
 
+type DownloadUrlResponse = {
+  uploadId: string;
+  url: string;
+  expiresAt: string;
+};
+
 export default function App() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -78,6 +84,7 @@ export default function App() {
   const [upload, setUpload] = useState<UploadResponse | null>(null);
   const [uploadStatus, setUploadStatus] = useState<UploadStatusResponse | null>(null);
   const [uploadDone, setUploadDone] = useState<CompleteUploadResponse | null>(null);
+  const [downloadUrl, setDownloadUrl] = useState<DownloadUrlResponse | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploadStep, setUploadStep] = useState<string | null>(null);
 
@@ -207,6 +214,7 @@ export default function App() {
     setUpload(null);
     setUploadStatus(null);
     setUploadDone(null);
+    setDownloadUrl(null);
 
     const currentAuth = await requireAuth();
     if (!draftTitle.trim()) {
@@ -304,6 +312,22 @@ export default function App() {
     const done = (await completeRes.json()) as CompleteUploadResponse;
     setUploadDone(done);
     setUploadStep(null);
+  }
+
+  async function getDownloadUrl() {
+    setUploadError(null);
+    const currentAuth = await requireAuth();
+    const id = uploadDone?.uploadId ?? upload?.uploadId;
+    if (!id) return;
+
+    const res = await fetch(`/api/v1/media/uploads/${id}/download`, {
+      headers: { Authorization: `Bearer ${currentAuth.accessToken}` },
+    });
+    if (!res.ok) {
+      setUploadError(await parseJsonError(res));
+      return;
+    }
+    setDownloadUrl((await res.json()) as DownloadUrlResponse);
   }
 
   async function loadUploadStatus() {
@@ -464,6 +488,14 @@ export default function App() {
                 Content-Type: {upload.requiredHeaders['Content-Type']}
               </div>
             </div>
+            <div className="row">
+              <div className="label">Actions</div>
+              <div className="value">
+                <button onClick={() => void getDownloadUrl()} disabled={!auth}>
+                  Get download URL
+                </button>
+              </div>
+            </div>
           </div>
         ) : null}
 
@@ -498,6 +530,28 @@ export default function App() {
               <div className="label">ETag</div>
               <div className="value mono">{uploadDone.eTag ?? '-'}</div>
             </div>
+            <div className="row">
+              <div className="label">Actions</div>
+              <div className="value">
+                <button onClick={() => void getDownloadUrl()} disabled={!auth}>
+                  Get download URL
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        {downloadUrl ? (
+          <div className="panel">
+            <div className="row">
+              <div className="label">Download URL</div>
+              <div className="value mono">{downloadUrl.url.slice(0, 64)}…</div>
+            </div>
+            <div className="row">
+              <div className="label">Expires</div>
+              <div className="value">{downloadUrl.expiresAt}</div>
+            </div>
+            <audio controls src={downloadUrl.url} style={{ width: '100%' }} />
           </div>
         ) : null}
       </main>

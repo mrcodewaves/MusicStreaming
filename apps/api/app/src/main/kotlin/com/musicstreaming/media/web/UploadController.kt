@@ -22,11 +22,13 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 import software.amazon.awssdk.services.s3.S3Client
+import software.amazon.awssdk.services.s3.model.GetObjectRequest
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException
 import software.amazon.awssdk.services.s3.model.PutObjectRequest
 import software.amazon.awssdk.services.s3.model.S3Exception
 import software.amazon.awssdk.services.s3.presigner.S3Presigner
+import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest
 import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequest
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest
 import java.time.Clock
@@ -66,6 +68,12 @@ data class CompleteUploadResponse(
     val state: String,
     val eTag: String?,
     val uploadedAt: String,
+)
+
+data class DownloadUrlResponse(
+    val uploadId: String,
+    val url: String,
+    val expiresAt: String,
 )
 
 @RestController
@@ -223,7 +231,7 @@ class UploadController(
         }
 
         val uploadedAt = Instant.now(clock)
-        val etag = head.eTag()
+        val etag = normalizeEtag(extractEtag(head))
         val updated = assetRepository.markUploaded(asset.id, etag, uploadedAt)
         if (!updated) {
             throw ApiException(
@@ -242,6 +250,54 @@ class UploadController(
         )
     }
 
+    @GetMapping("/{uploadId}/download")
+    fun downloadUrl(
+        @AuthenticationPrincipal principal: UserPrincipal,
+        @PathVariable uploadId: String,
+    ): DownloadUrlResponse {
+        val assetId = AssetId(parseUuid(uploadId, "uploadId"))
+        val asset =
+            assetRepository.findByIdAndOwner(assetId, principal.userId)
+                ?: throw ApiException(
+                    httpStatus = HttpStatus.NOT_FOUND,
+                    code = "UPLOAD_NOT_FOUND",
+                    message = "Upload not found.",
+                    retryable = false,
+                )
+
+        if (asset.state != AssetState.UPLOADED) {
+            throw ApiException(
+                httpStatus = HttpStatus.CONFLICT,
+                code = "UPLOAD_NOT_UPLOADED",
+                message = "Upload is not ready for download.",
+                details = mapOf("state" to asset.state.name),
+                retryable = false,
+            )
+        }
+
+        val now = Instant.now(clock)
+        val getRequest =
+            GetObjectRequest.builder()
+                .bucket(asset.bucket)
+                .key(asset.objectKey)
+                .responseContentType(asset.contentType)
+                .build()
+
+        val presigned =
+            s3Presigner.presignGetObject(
+                GetObjectPresignRequest.builder()
+                    .signatureDuration(Duration.ofSeconds(s3Properties.presignTtlSeconds))
+                    .getObjectRequest(getRequest)
+                    .build(),
+            )
+
+        return DownloadUrlResponse(
+            uploadId = asset.id.value.toString(),
+            url = presigned.url().toString(),
+            expiresAt = now.plusSeconds(s3Properties.presignTtlSeconds).toString(),
+        )
+    }
+
     private fun presignPut(asset: Asset): PresignedPutObjectRequest {
         val putRequest =
             PutObjectRequest.builder()
@@ -256,6 +312,17 @@ class UploadController(
                 .putObjectRequest(putRequest)
                 .build(),
         )
+    }
+
+    private fun extractEtag(head: software.amazon.awssdk.services.s3.model.HeadObjectResponse): String? {
+        val model = head.eTag()
+        if (!model.isNullOrBlank()) return model
+        return head.sdkHttpResponse().firstMatchingHeader("ETag").orElse(null)
+    }
+
+    private fun normalizeEtag(etag: String?): String? {
+        val trimmed = etag?.trim()?.trim('"')
+        return trimmed?.ifBlank { null }
     }
 
     private fun buildObjectKey(
