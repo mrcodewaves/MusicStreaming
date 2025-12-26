@@ -15,3 +15,4 @@ rootProject.name = "musicstreaming-api"
 
 include("app")
 include("modules:shared-kernel")
+include("modules:identity")

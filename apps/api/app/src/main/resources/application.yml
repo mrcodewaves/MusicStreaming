@@ -4,6 +4,14 @@ server:
 spring:
   application:
     name: musicstreaming-api
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:musicstreaming}
+    username: ${POSTGRES_USER:musicstreaming}
+    password: ${POSTGRES_PASSWORD:musicstreaming}
+  flyway:
+    enabled: true
+    locations:
+      - classpath:db/migration/identity
 
 springdoc:
   api-docs:
