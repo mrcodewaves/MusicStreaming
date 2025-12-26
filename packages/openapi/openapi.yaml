@@ -268,6 +268,42 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/media/uploads/{uploadId}/download:
+    get:
+      summary: Get a pre-signed download URL for an uploaded object
+      operationId: downloadUpload
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: uploadId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DownloadUrlResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   securitySchemes:
     bearerAuth:
@@ -394,3 +430,10 @@ components:
         state: { type: string, example: UPLOADED }
         eTag: { type: string, nullable: true }
         uploadedAt: { type: string, format: date-time }
+    DownloadUrlResponse:
+      type: object
+      required: [uploadId, url, expiresAt]
+      properties:
+        uploadId: { type: string, format: uuid }
+        url: { type: string, format: uri }
+        expiresAt: { type: string, format: date-time }
