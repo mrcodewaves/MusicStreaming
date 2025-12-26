@@ -20,6 +20,23 @@ import java.time.Instant
 class ApiExceptionHandler {
     private val logger = LoggerFactory.getLogger(ApiExceptionHandler::class.java)
 
+    @ExceptionHandler(ApiException::class)
+    fun handleApiException(
+        ex: ApiException,
+        request: HttpServletRequest,
+    ): ResponseEntity<ErrorResponse> {
+        return ResponseEntity.status(ex.httpStatus).body(
+            ErrorResponse(
+                code = ex.code,
+                message = ex.message,
+                traceId = traceId(request),
+                details = ex.details,
+                retryable = ex.retryable,
+                timestamp = Instant.now(),
+            ),
+        )
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException::class)
     fun handleValidation(
         ex: MethodArgumentNotValidException,

@@ -13,6 +13,16 @@ spring:
     locations:
       - classpath:db/migration/identity
 
+auth:
+  jwt:
+    issuer: ${JWT_ISSUER:musicstreaming}
+    audience: ${JWT_AUDIENCE:musicstreaming-web}
+    secret: ${JWT_SECRET:dev-insecure-change-me}
+    access-ttl-seconds: ${ACCESS_TOKEN_TTL_SECONDS:900}
+  refresh:
+    pepper: ${REFRESH_TOKEN_PEPPER:dev-insecure-change-me}
+    ttl-days: ${REFRESH_TOKEN_TTL_DAYS:30}
+
 springdoc:
   api-docs:
     enabled: false
