@@ -24,6 +24,37 @@ type AuthResponse = {
   refreshToken: string;
 };
 
+type TrackDraftResponse = {
+  id: string;
+  title: string;
+  status: string;
+  createdAt: string;
+};
+
+type UploadResponse = {
+  uploadId: string;
+  putUrl: string;
+  expiresAt: string;
+  requiredHeaders: Record<string, string>;
+};
+
+type UploadStatusResponse = {
+  uploadId: string;
+  state: string;
+  bucket: string;
+  objectKey: string;
+  contentType: string;
+  sizeBytes: number;
+  eTag: string | null;
+};
+
+type CompleteUploadResponse = {
+  uploadId: string;
+  state: string;
+  eTag: string | null;
+  uploadedAt: string;
+};
+
 export default function App() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -40,6 +71,15 @@ export default function App() {
   });
   const [me, setMe] = useState<User | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
+
+  const [draftTitle, setDraftTitle] = useState('');
+  const [rightsAccepted, setRightsAccepted] = useState(false);
+  const [uploadFile, setUploadFile] = useState<File | null>(null);
+  const [upload, setUpload] = useState<UploadResponse | null>(null);
+  const [uploadStatus, setUploadStatus] = useState<UploadStatusResponse | null>(null);
+  const [uploadDone, setUploadDone] = useState<CompleteUploadResponse | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploadStep, setUploadStep] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -82,6 +122,11 @@ export default function App() {
     } catch {
       return `HTTP ${res.status}`;
     }
+  }
+
+  async function requireAuth(): Promise<AuthResponse> {
+    if (!auth) throw new Error('Not signed in');
+    return auth;
   }
 
   async function register() {
@@ -156,11 +201,131 @@ export default function App() {
     setAuth(null);
   }
 
+  async function createDraftAndUpload() {
+    setUploadError(null);
+    setUploadStep(null);
+    setUpload(null);
+    setUploadStatus(null);
+    setUploadDone(null);
+
+    const currentAuth = await requireAuth();
+    if (!draftTitle.trim()) {
+      setUploadError('Title is required.');
+      return;
+    }
+    if (!rightsAccepted) {
+      setUploadError('You must accept the rights attestation.');
+      return;
+    }
+    if (!uploadFile) {
+      setUploadError('Choose an audio file first.');
+      return;
+    }
+    if (!uploadFile.type || !uploadFile.type.startsWith('audio/')) {
+      setUploadError(
+        `File must have an audio/* content type (got: ${uploadFile.type || 'empty'}).`,
+      );
+      return;
+    }
+
+    setUploadStep('Creating track draft…');
+    const draftRes = await fetch('/api/v1/catalog/tracks/drafts', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${currentAuth.accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ title: draftTitle, rightsAttestationAccepted: true }),
+    });
+    if (!draftRes.ok) {
+      setUploadError(await parseJsonError(draftRes));
+      setUploadStep(null);
+      return;
+    }
+    const draft = (await draftRes.json()) as TrackDraftResponse;
+
+    setUploadStep('Requesting pre-signed upload URL…');
+    const createRes = await fetch('/api/v1/media/uploads', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${currentAuth.accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        trackId: draft.id,
+        fileName: uploadFile.name,
+        contentType: uploadFile.type,
+        sizeBytes: uploadFile.size,
+      }),
+    });
+    if (!createRes.ok) {
+      setUploadError(await parseJsonError(createRes));
+      setUploadStep(null);
+      return;
+    }
+    const created = (await createRes.json()) as UploadResponse;
+    setUpload(created);
+
+    setUploadStep('Uploading directly to MinIO (S3)…');
+    try {
+      const putRes = await fetch(created.putUrl, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': created.requiredHeaders['Content-Type'] ?? uploadFile.type,
+        },
+        body: uploadFile,
+      });
+      if (!putRes.ok) {
+        const txt = await putRes.text().catch(() => '');
+        setUploadError(
+          `Upload PUT failed: HTTP ${putRes.status}${txt ? `: ${txt.slice(0, 200)}` : ''}`,
+        );
+        setUploadStep(null);
+        return;
+      }
+    } catch (e) {
+      setUploadError(e instanceof Error ? e.message : 'Upload failed');
+      setUploadStep(null);
+      return;
+    }
+
+    setUploadStep('Completing upload…');
+    const completeRes = await fetch(`/api/v1/media/uploads/${created.uploadId}/complete`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${currentAuth.accessToken}`,
+      },
+    });
+    if (!completeRes.ok) {
+      setUploadError(await parseJsonError(completeRes));
+      setUploadStep(null);
+      return;
+    }
+    const done = (await completeRes.json()) as CompleteUploadResponse;
+    setUploadDone(done);
+    setUploadStep(null);
+  }
+
+  async function loadUploadStatus() {
+    setUploadError(null);
+    setUploadStatus(null);
+    const currentAuth = await requireAuth();
+    if (!upload) return;
+    const res = await fetch(`/api/v1/media/uploads/${upload.uploadId}`, {
+      headers: { Authorization: `Bearer ${currentAuth.accessToken}` },
+    });
+    if (!res.ok) {
+      setUploadError(await parseJsonError(res));
+      return;
+    }
+    setUploadStatus((await res.json()) as UploadStatusResponse);
+  }
+
   return (
     <div className="page">
       <header className="header">
         <div className="brand">MusicStreaming</div>
-        <div className="subtitle">Scaffold: Web + API health + auth</div>
+        <div className="subtitle">Scaffold: Web + API health + auth + pre-signed uploads</div>
       </header>
 
       <main className="card">
@@ -180,7 +345,11 @@ export default function App() {
         <div className="form">
           <label className="field">
             <div className="label">Email</div>
-            <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="me@example.com" />
+            <input
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="me@example.com"
+            />
           </label>
           <label className="field">
             <div className="label">Password</div>
@@ -233,6 +402,101 @@ export default function App() {
             <div className="row">
               <div className="label">/me</div>
               <div className="value">{me.email}</div>
+            </div>
+          </div>
+        ) : null}
+
+        <hr className="divider" />
+
+        <div className="sectionTitle">Upload original audio (dev demo)</div>
+        <div className="form">
+          <label className="field">
+            <div className="label">Track title</div>
+            <input
+              value={draftTitle}
+              onChange={(e) => setDraftTitle(e.target.value)}
+              placeholder="My first track"
+            />
+          </label>
+          <label className="field">
+            <div className="label">Audio file</div>
+            <input
+              type="file"
+              accept="audio/*"
+              onChange={(e) => setUploadFile(e.target.files?.[0] ?? null)}
+            />
+          </label>
+          <label className="field" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <input
+              type="checkbox"
+              checked={rightsAccepted}
+              onChange={(e) => setRightsAccepted(e.target.checked)}
+            />
+            <div className="label" style={{ margin: 0 }}>
+              I attest I own/have rights to upload this content.
+            </div>
+          </label>
+          <div className="actions">
+            <button onClick={() => void createDraftAndUpload()} disabled={!auth || !uploadFile}>
+              Create + Upload
+            </button>
+            <button onClick={() => void loadUploadStatus()} disabled={!auth || !upload}>
+              Status
+            </button>
+          </div>
+          {uploadStep ? <div className="hint">{uploadStep}</div> : null}
+          {uploadError ? <div className="bad">{uploadError}</div> : null}
+        </div>
+
+        {upload ? (
+          <div className="panel">
+            <div className="row">
+              <div className="label">Upload ID</div>
+              <div className="value mono">{upload.uploadId}</div>
+            </div>
+            <div className="row">
+              <div className="label">Expires</div>
+              <div className="value">{upload.expiresAt}</div>
+            </div>
+            <div className="row">
+              <div className="label">Required header</div>
+              <div className="value mono">
+                Content-Type: {upload.requiredHeaders['Content-Type']}
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        {uploadStatus ? (
+          <div className="panel">
+            <div className="row">
+              <div className="label">State</div>
+              <div className="value">{uploadStatus.state}</div>
+            </div>
+            <div className="row">
+              <div className="label">Object</div>
+              <div className="value mono">
+                {uploadStatus.bucket}/{uploadStatus.objectKey}
+              </div>
+            </div>
+            <div className="row">
+              <div className="label">ETag</div>
+              <div className="value mono">{uploadStatus.eTag ?? '-'}</div>
+            </div>
+          </div>
+        ) : null}
+
+        {uploadDone ? (
+          <div className="panel">
+            <div className="row">
+              <div className="label">Completed</div>
+              <div className="value">
+                {uploadDone.state} @ {uploadDone.uploadedAt}
+              </div>
+            </div>
+            <div className="row">
+              <div className="label">ETag</div>
+              <div className="value mono">{uploadDone.eTag ?? '-'}</div>
             </div>
           </div>
         ) : null}

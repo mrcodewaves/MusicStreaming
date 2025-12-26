@@ -12,6 +12,8 @@ spring:
     enabled: true
     locations:
       - classpath:db/migration/identity
+      - classpath:db/migration/catalog
+      - classpath:db/migration/media
 
 auth:
   jwt:
@@ -22,6 +24,15 @@ auth:
   refresh:
     pepper: ${REFRESH_TOKEN_PEPPER:dev-insecure-change-me}
     ttl-days: ${REFRESH_TOKEN_TTL_DAYS:30}
+
+storage:
+  s3:
+    endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+    access-key: ${MINIO_ROOT_USER:minioadmin}
+    secret-key: ${MINIO_ROOT_PASSWORD:minioadmin}
+    region: ${S3_REGION:us-east-1}
+    bucket: ${MEDIA_BUCKET:media}
+    presign-ttl-seconds: ${PRESIGN_TTL_SECONDS:900}
 
 springdoc:
   api-docs:
