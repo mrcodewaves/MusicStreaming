@@ -7,6 +7,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import org.springframework.stereotype.Repository
 import java.sql.ResultSet
 import java.time.OffsetDateTime
+import java.time.ZoneOffset
 import java.util.UUID
 
 @Repository
@@ -23,7 +24,7 @@ class JdbcUserRepository(
                 "id" to user.id.value,
                 "email" to user.email,
                 "passwordHash" to user.passwordHash,
-                "createdAt" to user.createdAt,
+                "createdAt" to user.createdAt.atOffset(ZoneOffset.UTC),
             ),
         )
     }
