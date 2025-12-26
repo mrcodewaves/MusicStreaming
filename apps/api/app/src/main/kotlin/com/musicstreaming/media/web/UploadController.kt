@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController
 import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.model.GetObjectRequest
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest
+import software.amazon.awssdk.services.s3.model.ListObjectsV2Request
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException
 import software.amazon.awssdk.services.s3.model.PutObjectRequest
 import software.amazon.awssdk.services.s3.model.S3Exception
@@ -231,7 +232,7 @@ class UploadController(
         }
 
         val uploadedAt = Instant.now(clock)
-        val etag = normalizeEtag(extractEtag(head))
+        val etag = resolveEtag(asset, head)
         val updated = assetRepository.markUploaded(asset.id, etag, uploadedAt)
         if (!updated) {
             throw ApiException(
@@ -248,6 +249,29 @@ class UploadController(
             eTag = etag,
             uploadedAt = uploadedAt.toString(),
         )
+    }
+
+    private fun resolveEtag(
+        asset: Asset,
+        head: software.amazon.awssdk.services.s3.model.HeadObjectResponse,
+    ): String? {
+        val fromHead = normalizeEtag(extractEtag(head))
+        if (fromHead != null) return fromHead
+
+        return try {
+            val list =
+                s3Client.listObjectsV2(
+                    ListObjectsV2Request.builder()
+                        .bucket(asset.bucket)
+                        .prefix(asset.objectKey)
+                        .maxKeys(1)
+                        .build(),
+                )
+            val match = list.contents().firstOrNull { it.key() == asset.objectKey }
+            normalizeEtag(match?.eTag())
+        } catch (_: Exception) {
+            null
+        }
     }
 
     @GetMapping("/{uploadId}/download")
@@ -317,7 +341,14 @@ class UploadController(
     private fun extractEtag(head: software.amazon.awssdk.services.s3.model.HeadObjectResponse): String? {
         val model = head.eTag()
         if (!model.isNullOrBlank()) return model
-        return head.sdkHttpResponse().firstMatchingHeader("ETag").orElse(null)
+
+        val headers = head.sdkHttpResponse().headers()
+        val raw =
+            headers.entries
+                .firstOrNull { (k, _) -> k.equals("etag", ignoreCase = true) }
+                ?.value
+                ?.firstOrNull()
+        return raw
     }
 
     private fun normalizeEtag(etag: String?): String? {
