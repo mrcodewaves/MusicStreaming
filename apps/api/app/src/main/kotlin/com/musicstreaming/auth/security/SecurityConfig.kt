@@ -31,6 +31,7 @@ class SecurityConfig {
                 it.accessDeniedHandler(RestAccessDeniedHandler(objectMapper))
             }.authorizeHttpRequests {
                 it.requestMatchers("/", "/api/v1/health", "/api/v1/auth/**").permitAll()
+                it.requestMatchers("/api/v1/catalog/**", "/api/v1/media/**").hasRole("USER")
                 it.anyRequest().authenticated()
             }.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter::class.java)
 

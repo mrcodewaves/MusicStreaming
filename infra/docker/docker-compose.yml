@@ -65,6 +65,24 @@ services:
       timeout: 5s
       retries: 30
 
+  minio-init:
+    image: minio/mc:RELEASE.2024-06-12T14-34-03Z
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      MEDIA_BUCKET: ${MEDIA_BUCKET:-media}
+    volumes:
+      - ./minio-cors.json:/minio-cors.json:ro
+    entrypoint:
+      [
+        "/bin/sh",
+        "-c",
+        "set -e; mc alias set local http://minio:9000 \"$${MINIO_ROOT_USER}\" \"$${MINIO_ROOT_PASSWORD}\"; mc mb -p \"local/$${MEDIA_BUCKET}\" || true; mc anonymous set none \"local/$${MEDIA_BUCKET}\"; mc cors set \"local/$${MEDIA_BUCKET}\" /minio-cors.json; echo \"==> MinIO init done\"",
+      ]
+
 volumes:
   postgres_data:
   redis_data:

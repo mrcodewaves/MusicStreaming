@@ -38,7 +38,7 @@ This repo must remain **continuously synced** with GitHub: `https://github.com/m
 - Open a PR to `main`:
   - `gh pr create --base main --fill`
 - After CI passes and review is complete, merge via GitHub (preferred) or CLI:
-  - `gh pr merge --merge --delete-branch`
+  - `gh pr merge --merge --delete-branch=false`
 - Sync local `main` after merge:
   - `git checkout main`
   - `git pull --ff-only origin main`

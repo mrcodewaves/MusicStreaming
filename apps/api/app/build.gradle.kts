@@ -17,6 +17,8 @@ java {
 dependencies {
     implementation(project(":modules:shared-kernel"))
     implementation(project(":modules:identity"))
+    implementation(project(":modules:catalog"))
+    implementation(project(":modules:media"))
 
     implementation("org.springframework.boot:spring-boot-starter-web")
     implementation("org.springframework.boot:spring-boot-starter-validation")
@@ -26,6 +28,7 @@ dependencies {
     runtimeOnly("org.flywaydb:flyway-database-postgresql")
     runtimeOnly("org.postgresql:postgresql")
     implementation("com.auth0:java-jwt:4.4.0")
+    implementation("software.amazon.awssdk:s3:2.25.70")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.security:spring-security-test")
