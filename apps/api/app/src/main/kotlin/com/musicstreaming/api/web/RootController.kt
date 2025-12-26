@@ -19,4 +19,3 @@ class RootController {
             healthUrl = "/api/v1/health",
         )
 }
-
