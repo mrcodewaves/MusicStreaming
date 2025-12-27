@@ -13,6 +13,42 @@ API_PORT="${API_PORT:-8080}"
 VITE_API_BASE_URL="${VITE_API_BASE_URL:-http://localhost:${API_PORT}}"
 export API_PORT VITE_API_BASE_URL
 
+port_in_use() {
+  local port="$1"
+  if command -v lsof >/dev/null 2>&1; then
+    lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1
+    return $?
+  fi
+
+  if command -v nc >/dev/null 2>&1; then
+    nc -z 127.0.0.1 "$port" >/dev/null 2>&1
+    return $?
+  fi
+
+  return 1
+}
+
+describe_port_listener() {
+  local port="$1"
+  if command -v lsof >/dev/null 2>&1; then
+    lsof -nP -iTCP:"$port" -sTCP:LISTEN || true
+  fi
+}
+
+if port_in_use "$API_PORT"; then
+  echo "==> ERROR: API port $API_PORT is already in use."
+  echo "==> Either stop the process using it, or run: API_PORT=8081 make dev"
+  describe_port_listener "$API_PORT"
+  exit 1
+fi
+
+if port_in_use 5173; then
+  echo "==> ERROR: Web port 5173 is already in use."
+  echo "==> Stop the process using it, or run Vite on another port (see apps/web/vite.config.ts)."
+  describe_port_listener 5173
+  exit 1
+fi
+
 echo "==> Starting API (Spring Boot) on :${API_PORT}"
 mkdir -p "$ROOT_DIR/.gradle-home"
 GRADLE_USER_HOME="$ROOT_DIR/.gradle-home" "$ROOT_DIR/gradlew" -p "$ROOT_DIR/apps/api" :app:bootRun &

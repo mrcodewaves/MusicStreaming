@@ -114,3 +114,6 @@ flowchart TB
 - [ ] Enforce forbidden dependencies via Gradle constraints (or ArchUnit tests for package rules).
 - [ ] Each module owns a Postgres schema (e.g., `identity.*`, `catalog.*`) and migration folder.
 
+## 5. Project Logs
+- `docs/PROGRESS.md`: running engineering log (what changed, what’s next, blockers)
+- `docs/CHANGELOG.md`: user-facing milestone notes
