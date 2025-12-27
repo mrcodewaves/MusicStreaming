@@ -101,4 +101,45 @@ class JdbcHlsOutputRepository(
 
         return results.firstOrNull()
     }
+
+    /**
+     * Returns HLS packaging outputs for the given track IDs.
+     *
+     * This is used by list endpoints (e.g., “My Tracks”) to avoid N+1 calls when rendering track
+     * libraries with packaging status.
+     */
+    fun findByTrackIds(trackIds: List<UUID>): Map<UUID, HlsOutputRecord> {
+        if (trackIds.isEmpty()) return emptyMap()
+
+        val results =
+            jdbc.query(
+                """
+                select
+                  track_id,
+                  source_asset_id,
+                  state,
+                  bucket,
+                  master_key,
+                  error,
+                  created_at,
+                  updated_at
+                from media.hls_outputs
+                where track_id in (:trackIds)
+                """.trimIndent(),
+                mapOf("trackIds" to trackIds),
+            ) { rs, _ ->
+                HlsOutputRecord(
+                    trackId = UUID.fromString(rs.getString("track_id")),
+                    sourceAssetId = UUID.fromString(rs.getString("source_asset_id")),
+                    state = rs.getString("state"),
+                    bucket = rs.getString("bucket"),
+                    masterKey = rs.getString("master_key"),
+                    error = rs.getString("error"),
+                    createdAt = rs.getObject("created_at", java.time.OffsetDateTime::class.java).toInstant(),
+                    updatedAt = rs.getObject("updated_at", java.time.OffsetDateTime::class.java).toInstant(),
+                )
+            }
+
+        return results.associateBy { it.trackId }
+    }
 }
