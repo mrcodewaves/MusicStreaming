@@ -4,7 +4,15 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 if command -v docker >/dev/null 2>&1; then
+  # Start shared dev dependencies (Postgres/Redis/OpenSearch/MinIO).
   docker compose -f "$ROOT_DIR/infra/docker/docker-compose.yml" up -d
+
+  # Optional: run the media worker in Docker so HLS packaging works end-to-end locally without
+  # requiring ffmpeg to be installed on the host.
+  DEV_RUN_WORKER_MEDIA="${DEV_RUN_WORKER_MEDIA:-1}"
+  if [[ "$DEV_RUN_WORKER_MEDIA" == "1" ]]; then
+    docker compose -f "$ROOT_DIR/infra/docker/docker-compose.yml" --profile worker up -d --build worker-media
+  fi
 else
   echo "==> Docker not found; skipping dev dependencies (Postgres/Redis/OpenSearch/MinIO)"
 fi
