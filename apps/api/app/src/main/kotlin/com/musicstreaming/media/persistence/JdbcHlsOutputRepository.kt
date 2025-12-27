@@ -13,6 +13,8 @@ data class HlsOutputRecord(
     val bucket: String,
     val masterKey: String,
     val error: String?,
+    val createdAt: Instant,
+    val updatedAt: Instant,
 )
 
 @Repository
@@ -77,7 +79,9 @@ class JdbcHlsOutputRepository(
                   state,
                   bucket,
                   master_key,
-                  error
+                  error,
+                  created_at,
+                  updated_at
                 from media.hls_outputs
                 where track_id = :trackId
                 """.trimIndent(),
@@ -90,6 +94,8 @@ class JdbcHlsOutputRepository(
                     bucket = rs.getString("bucket"),
                     masterKey = rs.getString("master_key"),
                     error = rs.getString("error"),
+                    createdAt = rs.getObject("created_at", java.time.OffsetDateTime::class.java).toInstant(),
+                    updatedAt = rs.getObject("updated_at", java.time.OffsetDateTime::class.java).toInstant(),
                 )
             }
 

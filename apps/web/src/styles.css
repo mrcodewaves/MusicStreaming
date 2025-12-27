@@ -81,6 +81,14 @@ code {
   color: #fca5a5;
 }
 
+.good {
+  color: #86efac;
+}
+
+.warn {
+  color: #fcd34d;
+}
+
 .hint {
   margin-top: 14px;
   color: rgba(224, 231, 255, 0.75);

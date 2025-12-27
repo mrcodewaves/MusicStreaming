@@ -68,6 +68,13 @@ type PlaybackSessionResponse = {
   expiresAt: string;
 };
 
+type TrackHlsStatusResponse = {
+  trackId: string;
+  state: string;
+  error: string | null;
+  updatedAt: string | null;
+};
+
 export default function App() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -94,6 +101,7 @@ export default function App() {
   const [downloadUrl, setDownloadUrl] = useState<DownloadUrlResponse | null>(null);
   const [lastTrackId, setLastTrackId] = useState<string | null>(null);
   const [playbackSession, setPlaybackSession] = useState<PlaybackSessionResponse | null>(null);
+  const [hlsStatus, setHlsStatus] = useState<TrackHlsStatusResponse | null>(null);
   const hlsAudioRef = useRef<HTMLAudioElement | null>(null);
   const hlsRef = useRef<Hls | null>(null);
   const [hlsError, setHlsError] = useState<string | null>(null);
@@ -174,6 +182,32 @@ export default function App() {
       // ignore
     }
   }, [auth]);
+
+  useEffect(() => {
+    if (!auth || !lastTrackId) {
+      setHlsStatus(null);
+      return;
+    }
+
+    const shouldPoll =
+      !hlsStatus || (hlsStatus.state !== 'READY' && hlsStatus.state !== 'FAILED');
+    if (!shouldPoll) return;
+
+    let cancelled = false;
+
+    async function tick() {
+      if (cancelled) return;
+      await loadHlsStatus();
+    }
+
+    void tick();
+    const interval = window.setInterval(() => void tick(), 3000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auth?.accessToken, lastTrackId, hlsStatus?.state]);
 
   async function parseJsonError(res: Response): Promise<string> {
     try {
@@ -364,11 +398,12 @@ export default function App() {
       setUploadError(await parseJsonError(completeRes));
       setUploadStep(null);
       return;
-    }
-    const done = (await completeRes.json()) as CompleteUploadResponse;
-    setUploadDone(done);
-    setUploadStep(null);
-  }
+	    }
+	    const done = (await completeRes.json()) as CompleteUploadResponse;
+	    setUploadDone(done);
+	    setHlsStatus(null);
+	    setUploadStep(null);
+	  }
 
   async function createPlaybackSession() {
     setUploadError(null);
@@ -387,13 +422,28 @@ export default function App() {
     if (!res.ok) {
       setUploadError(await parseJsonError(res));
       return;
-    }
-    setPlaybackSession((await res.json()) as PlaybackSessionResponse);
-  }
+	    }
+	    setPlaybackSession((await res.json()) as PlaybackSessionResponse);
+	  }
 
-  async function getDownloadUrl() {
-    setUploadError(null);
-    const currentAuth = await requireAuth();
+	  async function loadHlsStatus() {
+	    setUploadError(null);
+	    const currentAuth = await requireAuth();
+	    if (!lastTrackId) return;
+
+	    const res = await fetch(`/api/v1/media/tracks/${lastTrackId}/hls`, {
+	      headers: { Authorization: `Bearer ${currentAuth.accessToken}` },
+	    });
+	    if (!res.ok) {
+	      setUploadError(await parseJsonError(res));
+	      return;
+	    }
+	    setHlsStatus((await res.json()) as TrackHlsStatusResponse);
+	  }
+
+	  async function getDownloadUrl() {
+	    setUploadError(null);
+	    const currentAuth = await requireAuth();
     const id = uploadDone?.uploadId ?? upload?.uploadId;
     if (!id) return;
 
@@ -618,29 +668,45 @@ export default function App() {
           </div>
         ) : null}
 
-        {lastTrackId ? (
-          <div className="panel">
-            <div className="row">
-              <div className="label">Track ID</div>
-              <div className="value mono">{lastTrackId}</div>
-            </div>
-            <div className="row">
-              <div className="label">HLS</div>
-              <div className="value">
-                <button
-                  onClick={() => void createPlaybackSession()}
-                  disabled={!auth || !lastTrackId}
-                >
-                  Create playback session
-                </button>
-              </div>
-            </div>
-            <div className="hint">
-              HLS packaging is async (requires the media worker). Until it’s ready, this may return
-              <code> HLS_NOT_READY</code>.
-            </div>
-          </div>
-        ) : null}
+	        {lastTrackId ? (
+	          <div className="panel">
+	            <div className="row">
+	              <div className="label">Track ID</div>
+	              <div className="value mono">{lastTrackId}</div>
+	            </div>
+	            <div className="row">
+	              <div className="label">HLS status</div>
+	              <div className="value">
+	                {hlsStatus ? (
+	                  <span className={hlsStatus.state === 'READY' ? 'good' : 'warn'}>
+	                    {hlsStatus.state}
+	                  </span>
+	                ) : (
+	                  <span className="hint">loading…</span>
+	                )}
+	              </div>
+	            </div>
+	            {hlsStatus?.error ? <div className="bad">{hlsStatus.error}</div> : null}
+	            <div className="row">
+	              <div className="label">HLS</div>
+	              <div className="value">
+	                <button
+	                  onClick={() => void createPlaybackSession()}
+	                  disabled={!auth || !lastTrackId || hlsStatus?.state !== 'READY'}
+	                >
+	                  Create playback session
+	                </button>
+	                <button onClick={() => void loadHlsStatus()} disabled={!auth || !lastTrackId}>
+	                  Refresh status
+	                </button>
+	              </div>
+	            </div>
+	            <div className="hint">
+	              HLS packaging is async (requires the media worker). Until it’s ready, this may return
+	              <code> HLS_NOT_READY</code>.
+	            </div>
+	          </div>
+	        ) : null}
 
         {playbackSession ? (
           <div className="panel">
