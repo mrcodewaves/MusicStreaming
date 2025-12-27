@@ -74,7 +74,7 @@ type TrackHlsStatusSummary = {
   updatedAt: string | null;
 };
 
-type MyTrackItem = {
+type TrackListItem = {
   id: string;
   title: string;
   status: string;
@@ -83,8 +83,8 @@ type MyTrackItem = {
   hls: TrackHlsStatusSummary;
 };
 
-type MyTracksResponse = {
-  items: MyTrackItem[];
+type TrackListResponse = {
+  items: TrackListItem[];
   nextOffset: number | null;
 };
 
@@ -115,10 +115,15 @@ export default function App() {
   const [lastTrackId, setLastTrackId] = useState<string | null>(null);
   const [playbackSession, setPlaybackSession] = useState<PlaybackSessionResponse | null>(null);
 
-  const [myTracks, setMyTracks] = useState<MyTrackItem[]>([]);
+  const [myTracks, setMyTracks] = useState<TrackListItem[]>([]);
   const [myTracksNextOffset, setMyTracksNextOffset] = useState<number | null>(null);
   const [myTracksLoading, setMyTracksLoading] = useState(false);
   const [myTracksError, setMyTracksError] = useState<string | null>(null);
+
+  const [publicTracks, setPublicTracks] = useState<TrackListItem[]>([]);
+  const [publicTracksNextOffset, setPublicTracksNextOffset] = useState<number | null>(null);
+  const [publicTracksLoading, setPublicTracksLoading] = useState(false);
+  const [publicTracksError, setPublicTracksError] = useState<string | null>(null);
 
   const hlsAudioRef = useRef<HTMLAudioElement | null>(null);
   const hlsRef = useRef<Hls | null>(null);
@@ -209,10 +214,15 @@ export default function App() {
       setMyTracksNextOffset(null);
       setMyTracksError(null);
       setMyTracksLoading(false);
+      setPublicTracks([]);
+      setPublicTracksNextOffset(null);
+      setPublicTracksError(null);
+      setPublicTracksLoading(false);
       return;
     }
 
     void loadMyTracks({ reset: true });
+    void loadPublicTracks({ reset: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auth?.accessToken]);
 
@@ -229,6 +239,20 @@ export default function App() {
     return () => window.clearInterval(interval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auth?.accessToken, myTracks, myTracksLoading]);
+
+  useEffect(() => {
+    if (!auth) return;
+
+    const shouldPoll = publicTracks.some((t) => t.hls.state === 'PENDING' || t.hls.state === 'PROCESSING');
+    if (!shouldPoll) return;
+
+    const interval = window.setInterval(() => {
+      if (!publicTracksLoading) void loadPublicTracks({ reset: true });
+    }, 3000);
+
+    return () => window.clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auth?.accessToken, publicTracks, publicTracksLoading]);
 
   async function parseJsonError(res: Response): Promise<string> {
     try {
@@ -260,12 +284,52 @@ export default function App() {
         setMyTracksError(await parseJsonError(res));
         return;
       }
-      const json = (await res.json()) as MyTracksResponse;
+      const json = (await res.json()) as TrackListResponse;
       setMyTracks((prev) => (options.reset ? json.items : [...prev, ...json.items]));
       setMyTracksNextOffset(json.nextOffset);
     } finally {
       setMyTracksLoading(false);
     }
+  }
+
+  async function loadPublicTracks(options: { reset: boolean } = { reset: false }) {
+    setPublicTracksError(null);
+    if (publicTracksLoading) return;
+
+    const currentAuth = await requireAuth();
+    const offset = options.reset ? 0 : (publicTracksNextOffset ?? 0);
+
+    setPublicTracksLoading(true);
+    try {
+      const res = await fetch(`/api/v1/catalog/tracks/public?limit=20&offset=${offset}`, {
+        headers: { Authorization: `Bearer ${currentAuth.accessToken}` },
+      });
+      if (!res.ok) {
+        setPublicTracksError(await parseJsonError(res));
+        return;
+      }
+      const json = (await res.json()) as TrackListResponse;
+      setPublicTracks((prev) => (options.reset ? json.items : [...prev, ...json.items]));
+      setPublicTracksNextOffset(json.nextOffset);
+    } finally {
+      setPublicTracksLoading(false);
+    }
+  }
+
+  async function publishTrack(trackId: string) {
+    setUploadError(null);
+    const currentAuth = await requireAuth();
+
+    const res = await fetch(`/api/v1/catalog/tracks/${trackId}/publish`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${currentAuth.accessToken}` },
+    });
+    if (!res.ok) {
+      setUploadError(await parseJsonError(res));
+      return;
+    }
+
+    await Promise.all([loadMyTracks({ reset: true }), loadPublicTracks({ reset: true })]);
   }
 
   async function register() {
@@ -509,7 +573,9 @@ export default function App() {
     <div className="page">
       <header className="header">
         <div className="brand">MusicStreaming</div>
-        <div className="subtitle">Scaffold: Web + API health + auth + my tracks + pre-signed uploads</div>
+        <div className="subtitle">
+          Scaffold: Web + API health + auth + my tracks + publish + public browse + pre-signed uploads
+        </div>
       </header>
 
       <main className="card">
@@ -624,6 +690,11 @@ export default function App() {
                     <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                       <span className="mono">{t.status}</span>
                       <span className={t.hls.state === 'READY' ? 'good' : 'warn'}>{t.hls.state}</span>
+                      {t.status !== 'PUBLISHED' ? (
+                        <button onClick={() => void publishTrack(t.id)} disabled={!auth}>
+                          Publish
+                        </button>
+                      ) : null}
                       <button
                         onClick={() => void createPlaybackSession(t.id)}
                         disabled={!auth || t.hls.state !== 'READY'}
@@ -638,6 +709,55 @@ export default function App() {
           </div>
         ) : (
           <div className="hint">Sign in to see your tracks.</div>
+        )}
+
+        <hr className="divider" />
+
+        <div className="sectionTitle">Public tracks (dev demo)</div>
+        {auth ? (
+          <div className="panel">
+            <div className="actions">
+              <button onClick={() => void loadPublicTracks({ reset: true })} disabled={publicTracksLoading}>
+                Refresh
+              </button>
+              <button
+                onClick={() => void loadPublicTracks({ reset: false })}
+                disabled={publicTracksLoading || publicTracksNextOffset === null}
+              >
+                Load more
+              </button>
+            </div>
+
+            {publicTracksError ? <div className="bad">{publicTracksError}</div> : null}
+
+            {publicTracks.length === 0 ? (
+              <div className="hint">No published tracks yet.</div>
+            ) : (
+              <div className="form">
+                {publicTracks.map((t) => (
+                  <div className="row" key={t.id}>
+                    <div>
+                      <button className="linkButton" onClick={() => setLastTrackId(t.id)}>
+                        {t.title}
+                      </button>
+                      <div className="hint mono">{t.id}</div>
+                    </div>
+                    <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                      <span className={t.hls.state === 'READY' ? 'good' : 'warn'}>{t.hls.state}</span>
+                      <button
+                        onClick={() => void createPlaybackSession(t.id)}
+                        disabled={!auth || t.hls.state !== 'READY'}
+                      >
+                        Play
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="hint">Sign in to browse public tracks.</div>
         )}
 
         <hr className="divider" />

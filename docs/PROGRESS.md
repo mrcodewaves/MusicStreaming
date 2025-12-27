@@ -14,6 +14,7 @@ This is the running engineering log for `mrcodewaves/MusicStreaming`. Keep it sh
 - Milestone: V1 — creator upload → HLS packaging → playback (web-first)
 - Tracking: https://github.com/mrcodewaves/MusicStreaming/issues/15
 - Creator Library: https://github.com/mrcodewaves/MusicStreaming/issues/21
+- Publish + Public Browse: https://github.com/mrcodewaves/MusicStreaming/issues/23
 
 ## Status Snapshot
 - ✅ Web app running at `http://localhost:5173`

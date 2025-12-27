@@ -3,6 +3,7 @@ package com.musicstreaming.playback.web
 import com.musicstreaming.api.web.exception.ApiException
 import com.musicstreaming.auth.security.UserPrincipal
 import com.musicstreaming.catalog.TrackId
+import com.musicstreaming.catalog.TrackStatus
 import com.musicstreaming.catalog.ports.TrackRepository
 import com.musicstreaming.media.persistence.JdbcHlsOutputRepository
 import com.musicstreaming.playback.PlaybackTokenProperties
@@ -45,14 +46,29 @@ class PlaybackSessionController(
         @Valid @RequestBody body: CreatePlaybackSessionRequest,
     ): PlaybackSessionResponse {
         val trackId = parseUuid(body.trackId, "trackId")
-        val track =
-            trackRepository.findByIdAndOwner(TrackId(trackId), principal.userId)
-                ?: throw ApiException(
-                    httpStatus = HttpStatus.NOT_FOUND,
-                    code = "TRACK_NOT_FOUND",
-                    message = "Track not found.",
-                    retryable = false,
-                )
+        val track = trackRepository.findById(TrackId(trackId))
+        if (track == null) {
+            throw ApiException(
+                httpStatus = HttpStatus.NOT_FOUND,
+                code = "TRACK_NOT_FOUND",
+                message = "Track not found.",
+                retryable = false,
+            )
+        }
+
+        val isOwner = track.ownerUserId == principal.userId
+        val canPlay =
+            isOwner ||
+                (track.status == TrackStatus.PUBLISHED)
+
+        if (!canPlay) {
+            throw ApiException(
+                httpStatus = HttpStatus.NOT_FOUND,
+                code = "TRACK_NOT_FOUND",
+                message = "Track not found.",
+                retryable = false,
+            )
+        }
 
         val output =
             hlsOutputRepository.findByTrackId(track.id.value)
