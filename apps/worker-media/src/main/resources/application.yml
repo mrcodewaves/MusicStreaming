@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: musicstreaming-worker-media
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:musicstreaming}
+    username: ${POSTGRES_USER:musicstreaming}
+    password: ${POSTGRES_PASSWORD:musicstreaming}
+
+storage:
+  s3:
+    endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+    access-key: ${MINIO_ROOT_USER:minioadmin}
+    secret-key: ${MINIO_ROOT_PASSWORD:minioadmin}
+    region: ${S3_REGION:us-east-1}
+    bucket: ${MEDIA_BUCKET:media}
+    presign-ttl-seconds: ${PRESIGN_TTL_SECONDS:900}
+
+queue:
+  redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+  media:
+    key: ${MEDIA_QUEUE_KEY:musicstreaming:media:jobs}
+    processing-key: ${MEDIA_QUEUE_PROCESSING_KEY:musicstreaming:media:jobs:processing}
+    dlq-key: ${MEDIA_QUEUE_DLQ_KEY:musicstreaming:media:jobs:dlq}
+
+worker:
+  media:
+    poll-timeout-seconds: ${MEDIA_WORKER_POLL_TIMEOUT_SECONDS:5}
+    work-dir: ${MEDIA_WORK_DIR:/tmp/musicstreaming-worker-media}
+    segment-seconds: ${HLS_SEGMENT_SECONDS:6}
+    audio-bitrate-kbps: ${HLS_AUDIO_BITRATE_KBPS:128}
+

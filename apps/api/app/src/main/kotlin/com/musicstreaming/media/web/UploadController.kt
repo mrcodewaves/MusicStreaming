@@ -8,6 +8,8 @@ import com.musicstreaming.media.Asset
 import com.musicstreaming.media.AssetId
 import com.musicstreaming.media.AssetState
 import com.musicstreaming.media.AssetType
+import com.musicstreaming.media.jobs.MediaJobQueue
+import com.musicstreaming.media.persistence.JdbcHlsOutputRepository
 import com.musicstreaming.media.ports.AssetRepository
 import com.musicstreaming.storage.S3StorageProperties
 import jakarta.validation.Valid
@@ -82,6 +84,8 @@ data class DownloadUrlResponse(
 class UploadController(
     private val trackRepository: TrackRepository,
     private val assetRepository: AssetRepository,
+    private val hlsOutputRepository: JdbcHlsOutputRepository,
+    private val mediaJobQueue: MediaJobQueue,
     private val s3Client: S3Client,
     private val s3Presigner: S3Presigner,
     private val s3Properties: S3StorageProperties,
@@ -242,6 +246,16 @@ class UploadController(
                 retryable = true,
             )
         }
+
+        val masterKey = "hls/v1/${asset.trackId}/${asset.id.value}/master.m3u8"
+        hlsOutputRepository.upsertPending(
+            trackId = asset.trackId,
+            sourceAssetId = asset.id.value,
+            bucket = s3Properties.bucket,
+            masterKey = masterKey,
+            now = uploadedAt,
+        )
+        mediaJobQueue.enqueueHlsPackageV1(trackId = asset.trackId, assetId = asset.id.value)
 
         return CompleteUploadResponse(
             uploadId = asset.id.value.toString(),

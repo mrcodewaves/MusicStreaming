@@ -29,6 +29,7 @@ dependencies {
     runtimeOnly("org.postgresql:postgresql")
     implementation("com.auth0:java-jwt:4.4.0")
     implementation("software.amazon.awssdk:s3:2.25.70")
+    implementation("io.lettuce:lettuce-core")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.security:spring-security-test")
