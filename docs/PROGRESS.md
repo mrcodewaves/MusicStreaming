@@ -21,14 +21,25 @@ This is the running engineering log for `mrcodewaves/MusicStreaming`. Keep it sh
 - ✅ Media worker packages HLS (CMAF-ish fMP4) via FFmpeg
 - ✅ Session-scoped HLS playback endpoints + `hls.js` in web
 
+## 2025-12-27
+**What changed**
+- PR #17: Improve local dev startup guardrails (detect port collisions, fix MinIO init reliability): https://github.com/mrcodewaves/MusicStreaming/pull/17
+- PR #18: Start `worker-media` in Docker by default during `make dev` (set `DEV_RUN_WORKER_MEDIA=0` to skip): https://github.com/mrcodewaves/MusicStreaming/pull/18
+
+**What’s next**
+- [ ] Validate end-to-end: upload → worker HLS → playback session (manifest + segments) on a fresh clone
+- [ ] Add a minimal “media jobs” admin view in API (queue depth, last N jobs, last error, retry)
+- [ ] Add entitlement checks in playback session creation (V1: owner-only → tier gating)
+- [ ] Formalize CORS/config for object storage for browser playback and uploads
+
 ## Decisions / Notes
 - Use session-scoped playback tokens to keep the MinIO bucket private while still allowing the browser player to fetch playlists/segments.
 
 ## Next Tasks (Short-Term)
-- [ ] Normalize local dev experience (ports, start/stop scripts, troubleshooting)
+- [ ] Add start/stop/troubleshooting docs (ports, how to fully stop Docker deps, how to reset local data)
 - [ ] Add minimal admin visibility for media jobs (queue depth, last failures, retry)
 - [ ] Add entitlement checks in playback session creation (V1: owner-only → tier gating)
 - [ ] Formalize CORS/config for object storage for browser playback and uploads
 
 ## Risks / Blockers
-- Port collisions in local dev can prevent `make dev` from starting cleanly (resolve via cleanup docs and/or scripts).
+- Port collisions are now detected early, but developers still need a quick “stop everything” workflow (docs + `make down`).
