@@ -80,7 +80,7 @@ services:
       [
         "/bin/sh",
         "-c",
-        "set -e; mc alias set local http://minio:9000 \"$${MINIO_ROOT_USER}\" \"$${MINIO_ROOT_PASSWORD}\"; mc mb -p \"local/$${MEDIA_BUCKET}\" || true; mc anonymous set none \"local/$${MEDIA_BUCKET}\"; mc cors set \"local/$${MEDIA_BUCKET}\" /minio-cors.json; echo \"==> MinIO init done\"",
+        "set -e; mc alias set local http://minio:9000 \"$${MINIO_ROOT_USER}\" \"$${MINIO_ROOT_PASSWORD}\"; mc mb -p \"local/$${MEDIA_BUCKET}\" || true; mc anonymous set none \"local/$${MEDIA_BUCKET}\"; echo \"==> MinIO init done\"",
       ]
 
   worker-media:
