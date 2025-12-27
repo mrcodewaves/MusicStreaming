@@ -41,6 +41,13 @@ queue:
   media:
     key: ${MEDIA_QUEUE_KEY:musicstreaming:media:jobs}
 
+playback:
+  token:
+    issuer: ${PLAYBACK_TOKEN_ISSUER:musicstreaming-playback}
+    audience: ${PLAYBACK_TOKEN_AUDIENCE:musicstreaming-playback}
+    secret: ${PLAYBACK_TOKEN_SECRET:${JWT_SECRET:dev-insecure-change-me}}
+    ttl-seconds: ${PLAYBACK_TOKEN_TTL_SECONDS:300}
+
 springdoc:
   api-docs:
     enabled: false

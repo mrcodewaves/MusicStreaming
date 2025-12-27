@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import Hls from 'hls.js';
+import { useEffect, useRef, useState } from 'react';
 
 type HealthResponse = { status: string };
 
@@ -93,8 +94,52 @@ export default function App() {
   const [downloadUrl, setDownloadUrl] = useState<DownloadUrlResponse | null>(null);
   const [lastTrackId, setLastTrackId] = useState<string | null>(null);
   const [playbackSession, setPlaybackSession] = useState<PlaybackSessionResponse | null>(null);
+  const hlsAudioRef = useRef<HTMLAudioElement | null>(null);
+  const hlsRef = useRef<Hls | null>(null);
+  const [hlsError, setHlsError] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploadStep, setUploadStep] = useState<string | null>(null);
+
+  useEffect(() => {
+    const audio = hlsAudioRef.current;
+    const manifestUrl = playbackSession?.manifestUrl ?? null;
+
+    setHlsError(null);
+
+    if (hlsRef.current) {
+      hlsRef.current.destroy();
+      hlsRef.current = null;
+    }
+
+    if (!audio || !manifestUrl) return;
+
+    if (audio.canPlayType('application/vnd.apple.mpegurl')) {
+      audio.src = manifestUrl;
+      return;
+    }
+
+    if (!Hls.isSupported()) {
+      setHlsError('HLS is not supported in this browser.');
+      return;
+    }
+
+    const hls = new Hls();
+    hlsRef.current = hls;
+
+    hls.on(Hls.Events.ERROR, (_event, data) => {
+      if (data?.fatal) {
+        setHlsError(`HLS error: ${data.type}/${data.details}`);
+      }
+    });
+
+    hls.loadSource(manifestUrl);
+    hls.attachMedia(audio);
+
+    return () => {
+      hls.destroy();
+      hlsRef.current = null;
+    };
+  }, [playbackSession?.manifestUrl]);
 
   useEffect(() => {
     let cancelled = false;
@@ -607,6 +652,12 @@ export default function App() {
               <div className="label">Expires</div>
               <div className="value">{playbackSession.expiresAt}</div>
             </div>
+            <div className="row">
+              <div className="label">HLS audio</div>
+              <div className="value" />
+            </div>
+            {hlsError ? <div className="bad">{hlsError}</div> : null}
+            <audio ref={hlsAudioRef} controls style={{ width: '100%' }} />
           </div>
         ) : null}
 

@@ -306,7 +306,7 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
   /api/v1/playback/sessions:
     post:
-      summary: Create a playback session (returns signed HLS master playlist URL)
+      summary: Create a playback session (returns an HLS master playlist URL)
       operationId: createPlaybackSession
       security:
         - bearerAuth: []
@@ -343,6 +343,88 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "409":
           description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/playback/hls/master.m3u8:
+    get:
+      summary: Get the session-scoped master playlist
+      operationId: getHlsMasterPlaylist
+      parameters:
+        - name: token
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/vnd.apple.mpegurl:
+              schema: { type: string }
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/playback/hls/audio.m3u8:
+    get:
+      summary: Get the session-scoped audio playlist
+      operationId: getHlsAudioPlaylist
+      parameters:
+        - name: token
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/vnd.apple.mpegurl:
+              schema: { type: string }
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/playback/hls/file/{name}:
+    get:
+      summary: Get a session-scoped HLS file (redirects to storage)
+      operationId: getHlsFile
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: { type: string }
+        - name: token
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        "302":
+          description: Found (redirect to pre-signed object URL)
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
           content:
             application/json:
               schema:
