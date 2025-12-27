@@ -1,7 +1,9 @@
-# Worker Media (V1 placeholder)
+# Worker Media
 
-Kotlin worker process for FFmpeg-based media processing (upload validation, transcoding, HLS packaging, encryption).
+Media pipeline worker that consumes Redis jobs and runs `ffprobe`/`ffmpeg` to package uploaded originals into HLS (CMAF-friendly).
 
-This scaffold does not implement the pipeline yet; see:
-- `docs/05-media-pipeline.md`
-- `docs/13-backlog.md`
+## Run locally (requires ffmpeg)
+- `./gradlew -p apps/worker-media bootRun`
+
+## Run via Docker (recommended)
+- `docker compose -f infra/docker/docker-compose.yml --profile worker up -d --build worker-media`

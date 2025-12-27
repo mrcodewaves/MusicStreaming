@@ -61,6 +61,12 @@ type DownloadUrlResponse = {
   expiresAt: string;
 };
 
+type PlaybackSessionResponse = {
+  sessionId: string;
+  manifestUrl: string;
+  expiresAt: string;
+};
+
 export default function App() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -85,6 +91,8 @@ export default function App() {
   const [uploadStatus, setUploadStatus] = useState<UploadStatusResponse | null>(null);
   const [uploadDone, setUploadDone] = useState<CompleteUploadResponse | null>(null);
   const [downloadUrl, setDownloadUrl] = useState<DownloadUrlResponse | null>(null);
+  const [lastTrackId, setLastTrackId] = useState<string | null>(null);
+  const [playbackSession, setPlaybackSession] = useState<PlaybackSessionResponse | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploadStep, setUploadStep] = useState<string | null>(null);
 
@@ -215,6 +223,8 @@ export default function App() {
     setUploadStatus(null);
     setUploadDone(null);
     setDownloadUrl(null);
+    setLastTrackId(null);
+    setPlaybackSession(null);
 
     const currentAuth = await requireAuth();
     if (!draftTitle.trim()) {
@@ -251,6 +261,7 @@ export default function App() {
       return;
     }
     const draft = (await draftRes.json()) as TrackDraftResponse;
+    setLastTrackId(draft.id);
 
     setUploadStep('Requesting pre-signed upload URL…');
     const createRes = await fetch('/api/v1/media/uploads', {
@@ -312,6 +323,27 @@ export default function App() {
     const done = (await completeRes.json()) as CompleteUploadResponse;
     setUploadDone(done);
     setUploadStep(null);
+  }
+
+  async function createPlaybackSession() {
+    setUploadError(null);
+    setPlaybackSession(null);
+    const currentAuth = await requireAuth();
+    if (!lastTrackId) return;
+
+    const res = await fetch('/api/v1/playback/sessions', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${currentAuth.accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ trackId: lastTrackId }),
+    });
+    if (!res.ok) {
+      setUploadError(await parseJsonError(res));
+      return;
+    }
+    setPlaybackSession((await res.json()) as PlaybackSessionResponse);
   }
 
   async function getDownloadUrl() {
@@ -537,6 +569,43 @@ export default function App() {
                   Get download URL
                 </button>
               </div>
+            </div>
+          </div>
+        ) : null}
+
+        {lastTrackId ? (
+          <div className="panel">
+            <div className="row">
+              <div className="label">Track ID</div>
+              <div className="value mono">{lastTrackId}</div>
+            </div>
+            <div className="row">
+              <div className="label">HLS</div>
+              <div className="value">
+                <button
+                  onClick={() => void createPlaybackSession()}
+                  disabled={!auth || !lastTrackId}
+                >
+                  Create playback session
+                </button>
+              </div>
+            </div>
+            <div className="hint">
+              HLS packaging is async (requires the media worker). Until it’s ready, this may return
+              <code> HLS_NOT_READY</code>.
+            </div>
+          </div>
+        ) : null}
+
+        {playbackSession ? (
+          <div className="panel">
+            <div className="row">
+              <div className="label">Manifest URL</div>
+              <div className="value mono">{playbackSession.manifestUrl.slice(0, 64)}…</div>
+            </div>
+            <div className="row">
+              <div className="label">Expires</div>
+              <div className="value">{playbackSession.expiresAt}</div>
             </div>
           </div>
         ) : null}

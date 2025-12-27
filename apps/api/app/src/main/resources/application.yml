@@ -34,6 +34,13 @@ storage:
     bucket: ${MEDIA_BUCKET:media}
     presign-ttl-seconds: ${PRESIGN_TTL_SECONDS:900}
 
+queue:
+  redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+  media:
+    key: ${MEDIA_QUEUE_KEY:musicstreaming:media:jobs}
+
 springdoc:
   api-docs:
     enabled: false
