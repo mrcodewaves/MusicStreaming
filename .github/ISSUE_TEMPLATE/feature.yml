@@ -1,0 +1,49 @@
+name: Feature
+description: New capability or enhancement
+title: "feat: <short summary>"
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / Goal
+      description: What user outcome are we trying to achieve?
+      placeholder: As a creator/listener, I want…
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: What’s in/out? Link to docs if relevant.
+      placeholder: In scope… / Out of scope…
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      description: Concrete checklist of “done when”.
+      value: |
+        - [ ] …
+        - [ ] …
+    validations:
+      required: true
+  - type: textarea
+    id: implementation
+    attributes:
+      label: Implementation Notes
+      description: Proposed approach, module touchpoints, migrations, API changes.
+    validations:
+      required: false
+  - type: checkboxes
+    id: risk
+    attributes:
+      label: Risk / Security
+      options:
+        - label: Requires auth/authz changes
+        - label: Touches payments/entitlements
+        - label: Touches media uploads/streaming
+        - label: Adds/changes PII handling
+        - label: Introduces new infrastructure dependency
