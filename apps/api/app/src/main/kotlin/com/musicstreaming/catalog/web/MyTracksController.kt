@@ -11,26 +11,6 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 
-data class TrackHlsStatusSummary(
-    val state: String,
-    val error: String?,
-    val updatedAt: String?,
-)
-
-data class MyTrackItemResponse(
-    val id: String,
-    val title: String,
-    val status: String,
-    val createdAt: String,
-    val updatedAt: String,
-    val hls: TrackHlsStatusSummary,
-)
-
-data class MyTracksResponse(
-    val items: List<MyTrackItemResponse>,
-    val nextOffset: Int?,
-)
-
 /**
  * Creator-facing list endpoint for the signed-in user’s tracks.
  *
@@ -49,7 +29,7 @@ class MyTracksController(
         @AuthenticationPrincipal principal: UserPrincipal,
         @RequestParam(name = "limit", required = false, defaultValue = "20") limit: Int,
         @RequestParam(name = "offset", required = false, defaultValue = "0") offset: Int,
-    ): MyTracksResponse {
+    ): TrackListResponse {
         if (limit !in 1..100) {
             throw ApiException(
                 httpStatus = HttpStatus.BAD_REQUEST,
@@ -78,7 +58,7 @@ class MyTracksController(
         val items =
             tracks.map { track ->
                 val hls = hlsByTrackId[track.id.value]
-                MyTrackItemResponse(
+                TrackListItemResponse(
                     id = track.id.value.toString(),
                     title = track.title,
                     status = track.status.name,
@@ -93,7 +73,7 @@ class MyTracksController(
                 )
             }
 
-        return MyTracksResponse(
+        return TrackListResponse(
             items = items,
             nextOffset = if (hasMore) offset + limit else null,
         )
