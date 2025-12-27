@@ -93,6 +93,35 @@ class JdbcTrackRepository(
         return results.firstOrNull()
     }
 
+    override fun listByOwner(
+        ownerUserId: UUID,
+        limit: Int,
+        offset: Int,
+    ): List<Track> {
+        return jdbc.query(
+            """
+            select
+              id,
+              owner_user_id,
+              title,
+              status,
+              rights_attested_at,
+              created_at,
+              updated_at
+            from catalog.tracks
+            where owner_user_id = :ownerUserId
+            order by updated_at desc, id desc
+            limit :limit
+            offset :offset
+            """.trimIndent(),
+            mapOf(
+                "ownerUserId" to ownerUserId,
+                "limit" to limit,
+                "offset" to offset,
+            ),
+        ) { rs, _ -> map(rs) }
+    }
+
     private fun map(rs: ResultSet): Track {
         return Track(
             id = TrackId(UUID.fromString(rs.getString("id"))),

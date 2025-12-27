@@ -142,6 +142,19 @@ button:disabled {
   cursor: not-allowed;
 }
 
+.linkButton {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #eef2ff;
+  font-weight: 800;
+  text-align: left;
+}
+
+.linkButton:hover {
+  text-decoration: underline;
+}
+
 .panel {
   margin-top: 14px;
   padding: 14px;
