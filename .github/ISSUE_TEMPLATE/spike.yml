@@ -1,0 +1,37 @@
+name: Spike (Research)
+description: Timeboxed research to reduce uncertainty
+title: "spike: <short summary>"
+labels:
+  - spike
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Research question
+      placeholder: What are we trying to learn/decide?
+    validations:
+      required: true
+  - type: input
+    id: timebox
+    attributes:
+      label: Timebox
+      description: e.g., 4 hours, 1 day, 3 days
+      placeholder: 1 day
+    validations:
+      required: true
+  - type: textarea
+    id: outputs
+    attributes:
+      label: Expected outputs
+      value: |
+        - [ ] Decision / recommendation
+        - [ ] Notes captured in `docs/PROGRESS.md`
+        - [ ] Follow-up tasks created as Issues
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes / Links
+    validations:
+      required: false
